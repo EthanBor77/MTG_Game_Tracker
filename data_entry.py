@@ -90,6 +90,13 @@ def format_wubrg(color_string):
             print(f"!!! ERROR: '{char}' is an invalid color identity item. Use ONLY combinations of W, U, B, R, G or a single C.")
             return None
 
+    # Reject repeated colors (e.g. 'WWU' is almost certainly a typo)
+    duplicates = sorted({char for char in cleaned_input if cleaned_input.count(char) > 1},
+                        key=lambda char: wubrg_order[char])
+    if duplicates:
+        print(f"!!! ERROR: '{''.join(duplicates)}' entered more than once. Each color can appear only once.")
+        return None
+
     # Sort based on the character's position in WUBRG string
     sorted_colors = sorted(cleaned_input, key=lambda char: wubrg_order[char])
     return "".join(sorted_colors)

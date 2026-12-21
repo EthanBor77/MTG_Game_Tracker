@@ -18,7 +18,22 @@ python data_entry.py          # interactive CLI: add players/decks, log/remove g
 python db_manager.py          # admin menu: backups, migrations, nuke
 ```
 
-- There are no tests, linter, or build step.
+### Tests
+
+```powershell
+pip install -r requirements-dev.txt                    # pytest; kept out of requirements.txt so Streamlit Cloud doesn't install it
+python -m pytest                                       # whole suite (~4 s)
+python -m pytest tests/test_pages.py                   # one file
+python -m pytest tests/test_pages.py::test_leaderboard_win_rates_count_draws_as_games   # one test
+python -m pytest -k colorless                          # by name match
+```
+
+- **`tests/conftest.py`'s `test_db` fixture** builds a small seeded DB in a temp folder for each test. It copies the schema from the real DB, so new columns are picked up automatically. It also points `common.DB_NAME` at the temp DB and clears the `query_df` cache. The docstring at the top lists the seed games and their expected win rates. Tests that use this fixture never touch `mtg_stats.db`.
+- **`test_pages.py`** renders each page with `streamlit.testing.v1.AppTest` (through `app.py` + `switch_page`) and checks the displayed numbers.
+- **`test_data_entry.py`** drives the `input()`-based CLI functions by monkeypatching `builtins.input` with a list of answers.
+- **`test_real_data.py`** runs read-only integrity checks on the **real** `mtg_stats.db` (opened with `mode=ro`). A failure here means the data has a problem (e.g. two winners in one game), not the code. Don't "fix" these tests by loosening them; report the bad rows to the user.
+- To record a known bug before fixing it, use `@pytest.mark.xfail(strict=True, reason=...)`. Once the bug is fixed the test passes, strict mode reports that as a failure, and you remove the marker.
+- No linter is configured. `python -m pyflakes .` (not installed by default) has been used for quick checks.
 - `.streamlit/config.toml` sets `runOnSave = false` and `fileWatcherType = "none"`. After editing code, restart Streamlit or press "Rerun" in the browser.
 - `requirements.txt` is UTF-8. Don't regenerate it with PowerShell's `pip freeze > requirements.txt`: in Windows PowerShell 5.1 that writes UTF-16. Use `pip freeze | Out-File -Encoding utf8 requirements.txt`, or run it from Git Bash or cmd.
 - `db_manager.py` menu options 1–3 refer to `createDatabase.sql`, `input_old_data.sql` and `checkGames.sql`. None of those files are in the repo, so those options do nothing.
@@ -63,7 +78,7 @@ Agreed with the user in Dec 2026. Work through it in order, one small verified c
    - [x] `st.cache_data` for page queries (`common.query_df`)
    - [x] Re-saved `requirements.txt` as UTF-8 (it was UTF-16)
 2. **Safety net**
-   - [ ] `pytest` tests against a temp copy of the DB (win rates, WUBRG formatting, draws, colorless handling)
+   - [x] `pytest` suite in `tests/` (see Tests above)
    - [ ] Work on git branches instead of straight to `master` (pushing `master` redeploys the live site)
 3. **Web data entry** (the user still has to decide): replace the CLI + commit-the-`.db` workflow with a password-protected Streamlit form. Streamlit Cloud's disk doesn't keep changes, so this likely means a hosted DB (Turso, Supabase, …).
 4. **Features** from `future_Ideas.txt`
