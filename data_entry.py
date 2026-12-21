@@ -1,5 +1,5 @@
 import sqlite3
-import os
+from common import get_connection, WUBRG
 
 """
 Data entry script for logging MTG Commander games into the SQLite database.
@@ -9,12 +9,6 @@ Features:
 3. View Game History with dual-ID display (Display # vs Database ID).
 4. Remove misinput games or decks safely.
 """
-
-DB_NAME = "mtg_stats.db"
-
-def get_connection():
-    """Returns a standard sqlite3 connection object."""
-    return sqlite3.connect(DB_NAME)
 
 def find_item(table, column, search_term):
     """Helper to find an ID by searching for a name string with SQL LIKE."""
@@ -87,8 +81,8 @@ def format_wubrg(color_string):
         return 'C'
 
     # Strict list of valid MTG components
-    valid_elements = set("WUBRG")
-    wubrg_order = {char: index for index, char in enumerate("WUBRG")}
+    valid_elements = set(WUBRG)
+    wubrg_order = {char: index for index, char in enumerate(WUBRG)}
     
     # Check for invalid text variables (like 'Y')
     for char in cleaned_input:

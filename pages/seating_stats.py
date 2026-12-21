@@ -1,12 +1,9 @@
 import streamlit as st
 import pandas as pd
-import sqlite3
+from common import get_connection, win_rate
 
 st.set_page_config(page_title="MTG Stats - Pod Analytics", layout="wide")
 st.title("📊 Pod Analytics")
-
-def get_connection():
-    return sqlite3.connect("mtg_stats.db")
 
 def get_all_meta_stats():
     conn = get_connection()
@@ -51,7 +48,7 @@ def get_all_meta_stats():
         GROUP BY gs.player_count, p.turn_order
     """
     pod_seat_df = pd.read_sql(pod_seat_query, conn)
-    pod_seat_df['Win Rate %'] = (pod_seat_df['wins'] / pod_seat_df['total_seats'] * 100).round(2)
+    pod_seat_df['Win Rate %'] = win_rate(pod_seat_df['wins'], pod_seat_df['total_seats'])
 
     # 4. Survival Gap Calculation
     gap_query = "SELECT AVG(end_turn - first_blood_turn) as avg_gap FROM games WHERE first_blood_turn IS NOT NULL"

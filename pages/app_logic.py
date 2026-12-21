@@ -1,14 +1,14 @@
 from datetime import datetime
 import streamlit as st
 import pandas as pd
-import sqlite3
+from common import get_connection, win_rate
 
 # Standardize page config
 st.set_page_config(page_title="MTG Stats - Leaderboard", layout="wide")
 st.title("🏆 MTG Playgroup Leaderboard")
 
 def get_data():
-    conn = sqlite3.connect("mtg_stats.db")
+    conn = get_connection()
     # Updating column names in SQL for a cleaner UI and sorting consistency
     query = """
         SELECT p.player_name as 'Player', 
@@ -20,7 +20,7 @@ def get_data():
     """
     df = pd.read_sql(query, conn)
     # Calculate Win Rate
-    df['Win Rate %'] = (df['Total Wins'] / df['Games Played'] * 100).round(2)
+    df['Win Rate %'] = win_rate(df['Total Wins'], df['Games Played'])
     conn.close()
     # Sort by the new Win Rate column name
     return df.sort_values('Win Rate %', ascending=False)
@@ -54,7 +54,7 @@ except Exception as e:
 def render_last_updated_tag():
     query = "SELECT MAX(game_date) FROM games"
     try:
-        with sqlite3.connect("mtg_stats.db") as conn:
+        with get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute(query)
             last_date = cursor.fetchone()[0]

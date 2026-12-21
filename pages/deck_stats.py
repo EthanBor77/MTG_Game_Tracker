@@ -1,13 +1,13 @@
 import streamlit as st
 import pandas as pd
-import sqlite3
+from common import get_connection, win_rate
 
 st.set_page_config(page_title="MTG Stats - Decks", layout="wide")
 st.title("🎴 Individual Deck Performance")
 
 def get_player_overview_metrics(player_name):
     """Fetches high-level summary metrics for a given player."""
-    conn = sqlite3.connect("mtg_stats.db")
+    conn = get_connection()
     cursor = conn.cursor()
     
     # 1. Total Games Logged & Unique Decks Played
@@ -37,7 +37,7 @@ def get_player_overview_metrics(player_name):
     }
 
 def get_deck_data(player_name):
-    conn = sqlite3.connect("mtg_stats.db")
+    conn = get_connection()
     query = """
         SELECT 
             d.deck_name, 
@@ -54,12 +54,12 @@ def get_deck_data(player_name):
     conn.close()
     
     if not df.empty:
-        df['win_rate'] = (df['wins'] / df['games'] * 100).round(1)
+        df['win_rate'] = win_rate(df['wins'], df['games'], decimals=1)
         df.columns = ['Deck Name', 'Games Played', 'Total Wins', 'Win Rate %']
     return df
 
 # Dropdown to select player
-conn = sqlite3.connect("mtg_stats.db")
+conn = get_connection()
 player_list = pd.read_sql("SELECT player_name FROM players", conn)['player_name'].tolist()
 conn.close()
 

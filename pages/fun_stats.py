@@ -1,14 +1,11 @@
 import streamlit as st
-import sqlite3
+from common import get_connection
 import pandas as pd
 import plotly.express as px
 from datetime import datetime
 
 st.set_page_config(page_title="MTG Stats - Fun Stats", layout="wide")
 st.title("🎉 Fun Stats")
-
-def get_connection():
-    return sqlite3.connect("mtg_stats.db")
 
 def run():
 

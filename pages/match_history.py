@@ -1,12 +1,12 @@
 import streamlit as st
-import sqlite3
+from common import get_connection
 import pandas as pd
 
 st.set_page_config(page_title="MTG Stats - Match History", layout="wide")
 st.title("📜 Complete Match History")
 
 def get_match_history():
-    conn = sqlite3.connect("mtg_stats.db")
+    conn = get_connection()
     query = """
         SELECT g.game_number, g.game_date, g.first_blood_turn, g.end_turn, g.win_condition,
                p.player_name, d.deck_name, part.is_winner, part.turn_order

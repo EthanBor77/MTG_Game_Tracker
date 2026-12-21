@@ -1,24 +1,8 @@
 import streamlit as st
-import sqlite3
+from common import get_connection, win_rate, COLOR_NAMES, COLOR_HEX, WUBRG_ORDER
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go  # Added for absolute chart stability
-
-# Global clean MTG hex codes mapping (No emojis)
-master_colors = {
-    "White": "#F7F2D8", 
-    "Blue": "#1D79C3", 
-    "Black": "#2F2F31",
-    "Red": "#D33E36", 
-    "Green": "#3E8D5D", 
-    "Colorless": "#9FA4A9"
-}
-
-# Define the canonical Magic color hierarchy
-WUBRG_ORDER = ["White", "Blue", "Black", "Red", "Green", "Colorless"]
-
-def get_connection():
-    return sqlite3.connect("mtg_stats.db")
 
 def load_color_data():
     """Fetches full game and participant details, including deck colors."""
@@ -36,7 +20,6 @@ def load_color_data():
 def process_individual_colors(df):
     """Explodes the WUBRG strings into individual rows to calculate solo color stats."""
     records = []
-    color_map = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green"}
     
     for _, row in df.iterrows():
         colors = row['deck_colors'] if row['deck_colors'] else 'C' # 'C' for Colorless
@@ -47,9 +30,9 @@ def process_individual_colors(df):
             })
         else:
             for char in colors:
-                if char in color_map:
+                if char in COLOR_NAMES:
                     records.append({
-                        'player_name': row['player_name'], 'color': color_map[char], 
+                        'player_name': row['player_name'], 'color': COLOR_NAMES[char], 
                         'is_winner': row['is_winner'], 'games_played': 1
                     })
     return pd.DataFrame(records)
@@ -99,14 +82,14 @@ def run():
         sort_map = {color_name: i for i, color_name in enumerate(WUBRG_ORDER)}
         color_summary['sort_idx'] = color_summary['color'].map(sort_map).fillna(99)
         color_summary = color_summary.sort_values('sort_idx').reset_index(drop=True)
-        color_summary['Win Rate (%)'] = round((color_summary['Wins'] / color_summary['Games_Played']) * 100, 1)
+        color_summary['Win Rate (%)'] = win_rate(color_summary['Wins'], color_summary['Games_Played'], decimals=1)
 
         c1, c2 = st.columns([2, 1])
         with c1:
             # Extract plain Python lists to feed into go.Bar (completely circumvents pandas KeyErrors)
             list_x_colors = color_summary['color'].tolist()
             list_y_games = color_summary['Games_Played'].tolist()
-            bar_colors = [master_colors.get(c, "#888888") for c in list_x_colors]
+            bar_colors = [COLOR_HEX.get(c, "#888888") for c in list_x_colors]
 
             # Use go.Figure and go.Bar for absolute baseline rendering stability
             fig_group_indiv = go.Figure(data=[
@@ -141,7 +124,7 @@ def run():
             Games_Played=('game_id', 'count'),
             Wins=('is_winner', 'sum')
         ).reset_index()
-        combo_summary['Win Rate (%)'] = round((combo_summary['Wins'] / combo_summary['Games_Played']) * 100, 1)
+        combo_summary['Win Rate (%)'] = win_rate(combo_summary['Wins'], combo_summary['Games_Played'], decimals=1)
 
         fig_combo = px.treemap(
             combo_summary, path=['deck_colors'], values='Games_Played',
@@ -171,7 +154,7 @@ def run():
         # Keep our safe tracking numerical sort
         player_color_sum['sort_idx'] = player_color_sum['color'].map(sort_map).fillna(99)
         player_color_sum = player_color_sum.sort_values('sort_idx').reset_index(drop=True)
-        player_color_sum['Win Rate (%)'] = round((player_color_sum['Wins'] / player_color_sum['Games_Played']) * 100, 1)
+        player_color_sum['Win Rate (%)'] = win_rate(player_color_sum['Wins'], player_color_sum['Games_Played'], decimals=1)
 
         p_col1, p_col2 = st.columns([1, 1])
         
@@ -184,7 +167,7 @@ def run():
                 color='color',               # Assign colors dynamically based on the label values
                 title=f"{selected_player}'s Color Distribution",
                 hole=0.4,
-                color_discrete_map=master_colors  # Hard locks labels to specific hex values
+                color_discrete_map=COLOR_HEX  # Hard locks labels to specific hex values
             )
             fig_player_pie.update_layout(template="plotly_dark")
             st.plotly_chart(fig_player_pie, use_container_width=True)
@@ -204,7 +187,7 @@ def run():
             Games_Played=('game_id', 'count'),
             Wins=('is_winner', 'sum')
         ).reset_index()
-        p_combo_sum['Win Rate (%)'] = round((p_combo_sum['Wins'] / p_combo_sum['Games_Played']) * 100, 1)
+        p_combo_sum['Win Rate (%)'] = win_rate(p_combo_sum['Wins'], p_combo_sum['Games_Played'], decimals=1)
         
         st.dataframe(
             p_combo_sum.sort_values(by='Games_Played', ascending=False),

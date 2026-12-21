@@ -1,13 +1,10 @@
 import streamlit as st
 import pandas as pd
-import sqlite3
+from common import get_connection, win_rate
 import altair as alt
 
 st.set_page_config(page_title="MTG Stats - Player Trends", layout="wide")
 st.title("📈 Win Rate Over Time")
-
-def get_connection():
-    return sqlite3.connect("mtg_stats.db")
 
 def get_player_history(player_id):
     conn = get_connection()
@@ -27,7 +24,7 @@ def get_player_history(player_id):
     if not df.empty:
         df['game_number'] = range(1, len(df) + 1)
         df['cumulative_wins'] = df['is_winner'].cumsum()
-        df['Win Rate %'] = (df['cumulative_wins'] / df['game_number'] * 100).round(2)
+        df['Win Rate %'] = win_rate(df['cumulative_wins'], df['game_number'])
     return df
 
 # 1. Player Selection - More robust mapping

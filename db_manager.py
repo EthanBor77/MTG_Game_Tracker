@@ -1,6 +1,7 @@
 import sqlite3
 import os
 from datetime import datetime
+from common import get_connection, DB_NAME, WUBRG
 
 """
 Database manager for handling SQLite operations.
@@ -8,12 +9,6 @@ Currently supports:
 1. Initializing the database schema from a .sql file.
 2. Updating match history from a .sql file.
 """
-
-DB_NAME = "mtg_stats.db"
-
-def get_connection():
-    """Returns a standard sqlite3 connection object."""
-    return sqlite3.connect(DB_NAME)
 
 def run_sql_script(db_name, sql_file):
     """Executes a .sql script against the specified SQLite database."""
@@ -105,7 +100,7 @@ def nuke_database():
 # One time alter function to add game_number column to games table
 def migrate_game_numbers():
     """Adds game_number column and populates it for existing data."""
-    conn = sqlite3.connect("mtg_stats.db")
+    conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
 
     try:
@@ -170,9 +165,9 @@ def backfill_deck_colors():
     print("Commands: 'exit' to quit | 'undo' to revert last deck")
     print("=============================================\n")
     
-    wubrg_order = {char: index for index, char in enumerate("WUBRG")}
+    wubrg_order = {char: index for index, char in enumerate(WUBRG)}
 
-    with sqlite3.connect("mtg_stats.db") as conn:
+    with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         
         # Fetch all decks. If you already have some colored decks, 
@@ -243,7 +238,7 @@ def backfill_deck_colors():
             print("💾 Your partial progress has been safely saved.")
 
 def main():
-    db_name = "mtg_stats.db"
+    db_name = DB_NAME
     
     print("\n--- MTG SQLite Database Manager ---")
     print("1. Initialize Database (Run createDatabase.sql)")
