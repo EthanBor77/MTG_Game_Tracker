@@ -20,7 +20,7 @@ python db_manager.py          # admin menu: backups, migrations, nuke
 
 - There are no tests, linter, or build step.
 - `.streamlit/config.toml` sets `runOnSave = false` and `fileWatcherType = "none"`. After editing code, restart Streamlit or press "Rerun" in the browser.
-- `requirements.txt` is saved as **UTF-16 LE with a BOM** (it came from a PowerShell `pip freeze >`). If you change it, keep the encoding pip can read, or better, convert it to UTF-8.
+- `requirements.txt` is UTF-8. Don't regenerate it with PowerShell's `pip freeze > requirements.txt`: in Windows PowerShell 5.1 that writes UTF-16. Use `pip freeze | Out-File -Encoding utf8 requirements.txt`, or run it from Git Bash or cmd.
 - `db_manager.py` menu options 1–3 refer to `createDatabase.sql`, `input_old_data.sql` and `checkGames.sql`. None of those files are in the repo, so those options do nothing.
 
 ## Architecture
@@ -61,7 +61,7 @@ Agreed with the user in Dec 2026. Work through it in order, one small verified c
    - [x] Absolute DB path
    - [x] Fixed Fun Stats histogram crash (`st.container` → `st.expander`) and the `'C'` → "Colorless" label
    - [x] `st.cache_data` for page queries (`common.query_df`)
-   - [ ] Re-save `requirements.txt` as UTF-8 (it is UTF-16 now)
+   - [x] Re-saved `requirements.txt` as UTF-8 (it was UTF-16)
 2. **Safety net**
    - [ ] `pytest` tests against a temp copy of the DB (win rates, WUBRG formatting, draws, colorless handling)
    - [ ] Work on git branches instead of straight to `master` (pushing `master` redeploys the live site)
