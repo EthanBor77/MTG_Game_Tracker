@@ -1,6 +1,5 @@
 import streamlit as st
-from common import get_connection
-import pandas as pd
+from common import query_df
 import plotly.express as px
 from datetime import datetime
 
@@ -9,29 +8,28 @@ st.title("🎉 Fun Stats")
 
 def run():
 
-    with get_connection() as conn:
-        # 1. Fetch Extreme Games (Longest/Shortest)
-        # Using a subquery to get the full row for the min and max end_turn
-        extremes_query = """
-            SELECT game_number, game_date, end_turn, win_condition
-            FROM games
-            WHERE end_turn = (SELECT MAX(end_turn) FROM games)
-               OR end_turn = (SELECT MIN(end_turn) FROM games)
-        """
-        extremes_df = pd.read_sql(extremes_query, conn)
-        
-        # 2. Fetch Win Con Distribution
-        win_con_query = "SELECT win_condition, COUNT(*) as count FROM games GROUP BY win_condition"
-        win_con_df = pd.read_sql(win_con_query, conn)
+    # 1. Fetch Extreme Games (Longest/Shortest)
+    # Using a subquery to get the full row for the min and max end_turn
+    extremes_query = """
+        SELECT game_number, game_date, end_turn, win_condition
+        FROM games
+        WHERE end_turn = (SELECT MAX(end_turn) FROM games)
+           OR end_turn = (SELECT MIN(end_turn) FROM games)
+    """
+    extremes_df = query_df(extremes_query)
+    
+    # 2. Fetch Win Con Distribution
+    win_con_query = "SELECT win_condition, COUNT(*) as count FROM games GROUP BY win_condition"
+    win_con_df = query_df(win_con_query)
 
-        # 3. Fetch Gap Stats (End Turn - First Blood Turn)
-        gap_query = """
-            SELECT game_number, (end_turn - first_blood_turn) as survival_gap, game_date
-            FROM games
-            ORDER BY survival_gap DESC
-            LIMIT 1
-        """
-        gap_df = pd.read_sql(gap_query, conn)
+    # 3. Fetch Gap Stats (End Turn - First Blood Turn)
+    gap_query = """
+        SELECT game_number, (end_turn - first_blood_turn) as survival_gap, game_date
+        FROM games
+        ORDER BY survival_gap DESC
+        LIMIT 1
+    """
+    gap_df = query_df(gap_query)
 
     # --- TOP ROW: Record Breakers ---
     st.header("🏆 The Hall of Records")
@@ -80,10 +78,9 @@ def run():
         st.info("Log more games to see win condition distributions!")
 
     # --- BOTTOM SECTION: The Fast & The Slow ---
-    with st.container("View Full Turn Count Breakdown"):
+    with st.expander("View Full Turn Count Breakdown"):
         # Quick query for a histogram
-        with get_connection() as conn:
-            all_turns = pd.read_sql("SELECT end_turn FROM games", conn)
+        all_turns = query_df("SELECT end_turn FROM games")
         
         fig2 = px.histogram(all_turns, x="end_turn", nbins=20, title="Common Game Lengths")
         st.plotly_chart(fig2, use_container_width=True)

@@ -1,13 +1,10 @@
 import streamlit as st
-import pandas as pd
-from common import get_connection, win_rate
+from common import query_df, win_rate
 
 st.set_page_config(page_title="MTG Stats - Pod Analytics", layout="wide")
 st.title("📊 Pod Analytics")
 
 def get_all_meta_stats():
-    conn = get_connection()
-    
     # 1. High Level Totals & Averages
     meta_query = """
         SELECT 
@@ -16,7 +13,7 @@ def get_all_meta_stats():
             AVG(first_blood_turn) as avg_fb
         FROM games
     """
-    meta_df = pd.read_sql(meta_query, conn)
+    meta_df = query_df(meta_query)
     
     # 2. Player Count Distribution
     pod_dist_query = """
@@ -28,7 +25,7 @@ def get_all_meta_stats():
         ) 
         GROUP BY player_count
     """
-    pod_dist_df = pd.read_sql(pod_dist_query, conn)
+    pod_dist_df = query_df(pod_dist_query)
     
     # 3. Win Rate by Seat vs. Pod Size
     pod_seat_query = """
@@ -47,14 +44,13 @@ def get_all_meta_stats():
         WHERE p.turn_order IS NOT NULL
         GROUP BY gs.player_count, p.turn_order
     """
-    pod_seat_df = pd.read_sql(pod_seat_query, conn)
+    pod_seat_df = query_df(pod_seat_query)
     pod_seat_df['Win Rate %'] = win_rate(pod_seat_df['wins'], pod_seat_df['total_seats'])
 
     # 4. Survival Gap Calculation
     gap_query = "SELECT AVG(end_turn - first_blood_turn) as avg_gap FROM games WHERE first_blood_turn IS NOT NULL"
-    gap_df = pd.read_sql(gap_query, conn)
+    gap_df = query_df(gap_query)
     
-    conn.close()
     return meta_df, pod_dist_df, pod_seat_df, gap_df
 
 try:

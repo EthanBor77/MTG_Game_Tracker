@@ -1,13 +1,11 @@
 import streamlit as st
-import pandas as pd
-from common import get_connection, win_rate
+from common import query_df, win_rate
 import altair as alt
 
 st.set_page_config(page_title="MTG Stats - Player Trends", layout="wide")
 st.title("📈 Win Rate Over Time")
 
 def get_player_history(player_id):
-    conn = get_connection()
     # Force the player_id to be a standard int
     p_id = int(player_id)
     
@@ -18,8 +16,7 @@ def get_player_history(player_id):
         WHERE p.player_id = ?
         ORDER BY g.game_date ASC, g.game_id ASC
     """
-    df = pd.read_sql(query, conn, params=(p_id,))
-    conn.close()
+    df = query_df(query, (p_id,))
     
     if not df.empty:
         df['game_number'] = range(1, len(df) + 1)
@@ -28,9 +25,7 @@ def get_player_history(player_id):
     return df
 
 # 1. Player Selection - More robust mapping
-conn = get_connection()
-players_df = pd.read_sql("SELECT player_id, player_name FROM players", conn)
-conn.close()
+players_df = query_df("SELECT player_id, player_name FROM players")
 
 if not players_df.empty:
     # Create a dictionary for easy lookup: "Ethan": 1

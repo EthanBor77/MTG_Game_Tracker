@@ -1,34 +1,26 @@
 import streamlit as st
-import pandas as pd
-from common import get_connection, win_rate
+from common import query_df, win_rate
 
 st.set_page_config(page_title="MTG Stats - Decks", layout="wide")
 st.title("🎴 Individual Deck Performance")
 
 def get_player_overview_metrics(player_name):
     """Fetches high-level summary metrics for a given player."""
-    conn = get_connection()
-    cursor = conn.cursor()
-    
     # 1. Total Games Logged & Unique Decks Played
-    cursor.execute("""
+    games_logged, decks_played = (int(v) for v in query_df("""
         SELECT COUNT(part.participant_id), COUNT(DISTINCT part.deck_id)
         FROM participants part
         JOIN players p ON part.player_id = p.player_id
         WHERE p.player_name = ?
-    """, (player_name,))
-    games_logged, decks_played = cursor.fetchone()
+    """, (player_name,)).iloc[0])
     
     # 2. Total Different Decks Owned (Registered in the decks table)
-    cursor.execute("""
+    decks_owned = int(query_df("""
         SELECT COUNT(d.deck_id)
         FROM decks d
         JOIN players p ON d.player_id = p.player_id
         WHERE p.player_name = ?
-    """, (player_name,))
-    decks_owned = cursor.fetchone()[0]
-    
-    conn.close()
+    """, (player_name,)).iloc[0, 0])
     
     return {
         "games_logged": games_logged if games_logged else 0,
@@ -37,7 +29,6 @@ def get_player_overview_metrics(player_name):
     }
 
 def get_deck_data(player_name):
-    conn = get_connection()
     query = """
         SELECT 
             d.deck_name, 
@@ -50,8 +41,7 @@ def get_deck_data(player_name):
         GROUP BY d.deck_name
         HAVING games > 0
     """
-    df = pd.read_sql(query, conn, params=(player_name,))
-    conn.close()
+    df = query_df(query, (player_name,))
     
     if not df.empty:
         df['win_rate'] = win_rate(df['wins'], df['games'], decimals=1)
@@ -59,9 +49,7 @@ def get_deck_data(player_name):
     return df
 
 # Dropdown to select player
-conn = get_connection()
-player_list = pd.read_sql("SELECT player_name FROM players", conn)['player_name'].tolist()
-conn.close()
+player_list = query_df("SELECT player_name FROM players")['player_name'].tolist()
 
 selected_player = st.selectbox("Select a Player to see their decks:", player_list)
 

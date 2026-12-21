@@ -1,12 +1,10 @@
 import streamlit as st
-from common import get_connection
-import pandas as pd
+from common import query_df
 
 st.set_page_config(page_title="MTG Stats - Match History", layout="wide")
 st.title("📜 Complete Match History")
 
 def get_match_history():
-    conn = get_connection()
     query = """
         SELECT g.game_number, g.game_date, g.first_blood_turn, g.end_turn, g.win_condition,
                p.player_name, d.deck_name, part.is_winner, part.turn_order
@@ -16,9 +14,7 @@ def get_match_history():
         JOIN decks d ON part.deck_id = d.deck_id
         ORDER BY g.game_number DESC, part.turn_order ASC
     """
-    df = pd.read_sql(query, conn)
-    conn.close()
-    return df
+    return query_df(query)
 
 def run():
     

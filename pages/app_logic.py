@@ -1,14 +1,12 @@
 from datetime import datetime
 import streamlit as st
-import pandas as pd
-from common import get_connection, win_rate
+from common import query_df, win_rate
 
 # Standardize page config
 st.set_page_config(page_title="MTG Stats - Leaderboard", layout="wide")
 st.title("🏆 MTG Playgroup Leaderboard")
 
 def get_data():
-    conn = get_connection()
     # Updating column names in SQL for a cleaner UI and sorting consistency
     query = """
         SELECT p.player_name as 'Player', 
@@ -18,10 +16,9 @@ def get_data():
         JOIN participants part ON p.player_id = part.player_id
         GROUP BY p.player_name
     """
-    df = pd.read_sql(query, conn)
+    df = query_df(query)
     # Calculate Win Rate
     df['Win Rate %'] = win_rate(df['Total Wins'], df['Games Played'])
-    conn.close()
     # Sort by the new Win Rate column name
     return df.sort_values('Win Rate %', ascending=False)
 
@@ -54,10 +51,7 @@ except Exception as e:
 def render_last_updated_tag():
     query = "SELECT MAX(game_date) FROM games"
     try:
-        with get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(query)
-            last_date = cursor.fetchone()[0]
+        last_date = query_df(query).iloc[0, 0]
         
         if last_date:
             date_obj = datetime.strptime(last_date, "%Y-%m-%d")

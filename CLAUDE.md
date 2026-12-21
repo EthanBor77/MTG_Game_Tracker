@@ -28,7 +28,7 @@ python db_manager.py          # admin menu: backups, migrations, nuke
 **Two separate halves that share only the SQLite file:**
 
 1. **Writes**: `data_entry.py` (day-to-day logging) and `db_manager.py` (one-off schema migrations and maintenance) are interactive `input()`-driven menus. Never run them non-interactively. Wait for the user to run them.
-2. **Reads**: `app.py` registers the pages with `st.navigation([...])`. Each file in `pages/` is a standalone script that runs SQL through `pd.read_sql` and renders the results. There is no `st.cache_data`.
+2. **Reads**: `app.py` registers the pages with `st.navigation([...])`. Each file in `pages/` is a standalone script that runs SQL through **`common.query_df(sql, params)`** and renders the results. `query_df` is wrapped in `st.cache_data`. Its cache key includes the DB file's last-modified time, so a write from `data_entry.py` shows up on the next rerun without restarting Streamlit. Pages should not open their own connections.
    - **`common.py`** holds the shared pieces for the pages and both CLI scripts: `get_connection()`/`DB_NAME`, `win_rate()` and the WUBRG constants (`WUBRG`, `COLOR_NAMES`, `WUBRG_ORDER`, `COLOR_HEX`). Use these instead of re-defining them. Pages import it as `from common import ...`. That works because `streamlit run app.py` puts the app folder on `sys.path`. Tests that use `streamlit.testing.AppTest` must add the folder to `sys.path` themselves.
    - Win-rate rounding currently differs by page (kept as-is when it was moved into `common.py`): Leaderboard, Pod Analytics and Player Trends use 2 decimals; Deck Performance and Color Stats use 1.
    - `pages/app_logic.py` is the **home page** (Group Leaderboard), not a logic module.
@@ -51,6 +51,27 @@ Non-obvious rules:
 - **Color identity** is a string in strict **WUBRG order** (e.g. `WUB`, `URG`). Colorless is inconsistent: `data_entry.format_wubrg` stores `'C'`, but the old `backfill_deck_colors` stored `''`. Handle both. Any color chart must keep WUBRG ordering and the standard MTG color mapping.
 - Foreign keys are declared but not enforced, because `PRAGMA foreign_keys` is never turned on. Deletes therefore remove `participants` rows by hand first (see `remove_game` and `remove_deck`).
 - `players.player_name` has no UNIQUE constraint, despite the `IntegrityError` handling in `add_player`.
+
+## Improvement roadmap
+
+Agreed with the user in Dec 2026. Work through it in order, one small verified change at a time. Update the checkboxes as items land.
+
+1. **Foundations**
+   - [x] Shared helpers moved into `common.py`
+   - [x] Absolute DB path
+   - [x] Fixed Fun Stats histogram crash (`st.container` → `st.expander`) and the `'C'` → "Colorless" label
+   - [x] `st.cache_data` for page queries (`common.query_df`)
+   - [ ] Re-save `requirements.txt` as UTF-8 (it is UTF-16 now)
+2. **Safety net**
+   - [ ] `pytest` tests against a temp copy of the DB (win rates, WUBRG formatting, draws, colorless handling)
+   - [ ] Work on git branches instead of straight to `master` (pushing `master` redeploys the live site)
+3. **Web data entry** (the user still has to decide): replace the CLI + commit-the-`.db` workflow with a password-protected Streamlit form. Streamlit Cloud's disk doesn't keep changes, so this likely means a hosted DB (Turso, Supabase, …).
+4. **Features** from `future_Ideas.txt`
+
+Known issues, not yet scheduled:
+- Foreign keys are not enforced, and `player_name` is not UNIQUE
+- `db_manager.py` options 1–3 refer to `.sql` files that aren't in the repo
+- CLI scripts use `with sqlite3.connect(...) as conn`, which commits but never closes the connection
 
 ## Working with the data
 

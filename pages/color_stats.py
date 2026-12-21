@@ -1,5 +1,5 @@
 import streamlit as st
-from common import get_connection, win_rate, COLOR_NAMES, COLOR_HEX, WUBRG_ORDER
+from common import query_df, win_rate, COLOR_NAMES, COLOR_HEX, WUBRG_ORDER
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go  # Added for absolute chart stability
@@ -14,8 +14,7 @@ def load_color_data():
         JOIN players p ON part.player_id = p.player_id
         JOIN decks d ON part.deck_id = d.deck_id
     """
-    with get_connection() as conn:
-        return pd.read_sql(query, conn)
+    return query_df(query)
 
 def process_individual_colors(df):
     """Explodes the WUBRG strings into individual rows to calculate solo color stats."""
@@ -38,9 +37,10 @@ def process_individual_colors(df):
     return pd.DataFrame(records)
 
 def process_combinations(df):
-    """Cleans up raw combinations for layout display (e.g., converts empty string to Colorless)."""
+    """Cleans up raw combinations for layout display. Colorless decks are stored as 'C'
+    (data_entry.py) or '' (old backfill tool); both display as Colorless."""
     df_combos = df.copy()
-    df_combos['deck_colors'] = df_combos['deck_colors'].apply(lambda x: x if x != "" else "Colorless")
+    df_combos['deck_colors'] = df_combos['deck_colors'].apply(lambda x: x if x and x != "C" else "Colorless")
     return df_combos
 
 def run():
