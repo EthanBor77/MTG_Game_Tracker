@@ -6,11 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A Streamlit dashboard plus CLI tools for tracking a Magic: The Gathering **Commander** playgroup's games. The database file `mtg_stats.db` **is committed to git**. Deployment is Streamlit Community Cloud, which serves straight from GitHub's `master` branch, so **every push to `master` redeploys the live site**, and pushing a changed `.db` is how new games reach it. Most commits in the history are just `mtg_stats.db` updates.
 
-## Where we left off (last session: 2026-12-21)
+## Where we left off (last session: 2026-12-22)
 
 - Roadmap steps 1 (Foundations) and 2a (pytest suite) are **done and committed** (`c026fd8`). All 58 tests pass.
-- **Next up: step 2b.** Walk the user through a git-branch workflow so changes don't go straight to the live site. The user likes to take it slow: explain, then do one small step at a time.
-- **After that: step 3** needs a decision from the user first (see roadmap).
+- Step 2b (git branches) was **dropped by the user's choice**: everything stays on `master`. It's a for-fun project for friends with no other reviewers. Don't suggest branches again.
+- Step 3 (web data entry with a hosted DB) was **skipped**. The user still wants faster data entry, which is now step 3 in its new form. **It's paused**: the user said "come back to this later." The options and the open questions are in [`DATA_ENTRY_OPTIONS.md`](DATA_ENTRY_OPTIONS.md). Don't start building until the user picks it up again.
+- The user likes to take it slow: explain, then do one small step at a time.
+- Because pushes to `master` go live, run `python -m pytest` before suggesting a commit message for code changes.
 - The user works on two machines: this Windows one and a Linux one. `mtg_stats.db` can't be merged by git, so remind them to pull before logging games on the other machine.
 
 ## Working with the user
@@ -98,10 +100,13 @@ Agreed with the user in Dec 2026. Work through it in order. Update the checkboxe
    - [x] Fixed Fun Stats histogram crash (`st.container` → `st.expander`) and the `'C'` → "Colorless" label
    - [x] `st.cache_data` for page queries (`common.query_df`)
    - [x] Re-saved `requirements.txt` as UTF-8 (it was UTF-16)
-2. **Safety net**
+2. **Safety net** ✅
    - [x] `pytest` suite in `tests/` (see Tests above)
-   - [ ] **← next:** Work on git branches instead of straight to `master` (pushing `master` redeploys the live site)
-3. **Web data entry** (the user still has to decide): replace the CLI + commit-the-`.db` workflow with a password-protected Streamlit form. Streamlit Cloud's disk doesn't keep changes, so this likely means a hosted DB (Turso, Supabase, …).
+   - [-] ~~Git branches~~: dropped; the user wants everything on `master`
+3. **Faster data entry** (paused; see [`DATA_ENTRY_OPTIONS.md`](DATA_ENTRY_OPTIONS.md))
+   - [-] ~~Web form + hosted DB (Turso/Supabase)~~: skipped; too much setup and upkeep for the user
+   - [ ] Pick an option. The favorite is a **local Streamlit app (`admin.py`)** that combines `data_entry.py` and `db_manager.py`, run only on the user's computers and never added to `app.py`'s navigation. Adding decks is the user's biggest time sink. Two open questions: Pull/Push buttons? Keep the old CLI scripts?
+   - Requirements: free, easy setup, minimal upkeep, works on both computers (Windows + Linux).
 4. **Features** from `future_Ideas.txt` (the user's wishlist, e.g. win rate over the last X days, deck win-rate trend over time).
 
 Known issues, not yet scheduled:
